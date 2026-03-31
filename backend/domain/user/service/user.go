@@ -68,6 +68,8 @@ type User interface {
 	// Create creates or registers a new user.
 	Create(ctx context.Context, req *CreateUserRequest) (user *entity.User, err error)
 	Login(ctx context.Context, email, password string) (user *entity.User, err error)
+	// EstablishSession creates a new web session for an existing user (e.g. trusted SSO). Does not verify password.
+	EstablishSession(ctx context.Context, email string) (user *entity.User, err error)
 	Logout(ctx context.Context, userID int64) (err error)
 	ResetPassword(ctx context.Context, email, password string) (err error)
 	GetUserInfo(ctx context.Context, userID int64) (user *entity.User, err error)

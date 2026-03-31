@@ -26,6 +26,7 @@ import (
 
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/protocol"
+	hzconsts "github.com/cloudwego/hertz/pkg/protocol/consts"
 
 	"github.com/coze-dev/coze-studio/backend/api/model/passport"
 	"github.com/coze-dev/coze-studio/backend/application/user"
@@ -58,7 +59,7 @@ func PassportWebEmailRegisterV2Post(ctx context.Context, c *app.RequestContext) 
 	c.SetCookie(entity.SessionKey,
 		sessionKey,
 		consts.SessionMaxAgeSecond,
-		"/", domain.GetOriginHost(c),
+		"/", domain.SessionCookieHost(c),
 		protocol.CookieSameSiteDefaultMode,
 		false, true)
 
@@ -107,10 +108,41 @@ func PassportWebEmailLoginPost(ctx context.Context, c *app.RequestContext) {
 	c.SetCookie(entity.SessionKey,
 		sessionKey,
 		consts.SessionMaxAgeSecond,
-		"/", domain.GetOriginHost(c),
+		"/", domain.SessionCookieHost(c),
 		protocol.CookieSameSiteDefaultMode,
 		false, true)
 	c.JSON(http.StatusOK, resp)
+}
+
+// PassportWebSSOExchangeGet exchanges a JWT from your main site for a Coze session cookie (shared DB / trusted issuer).
+// Query: token (HS256 JWT, claims must include email), next (optional path, default /space).
+// Configure SSO_SHARED_SECRET (same as your main site) and optionally SESSION_COOKIE_DOMAIN, SSO_REDIRECT_BASE_URL.
+// @router /api/passport/web/sso/exchange/ [GET]
+func PassportWebSSOExchangeGet(ctx context.Context, c *app.RequestContext) {
+	token := c.Query("token")
+	next := c.Query("next")
+	if token == "" {
+		c.String(http.StatusBadRequest, "missing token")
+		return
+	}
+
+	sessionKey, err := user.UserApplicationSVC.PassportWebSSOExchange(ctx, token)
+	if err != nil {
+		logs.CtxErrorf(ctx, "[PassportWebSSOExchangeGet] err: %v", err)
+		c.String(http.StatusUnauthorized, "SSO exchange failed")
+		return
+	}
+
+	c.SetCookie(entity.SessionKey,
+		sessionKey,
+		consts.SessionMaxAgeSecond,
+		"/", domain.SessionCookieHost(c),
+		protocol.CookieSameSiteDefaultMode,
+		false, true)
+
+	loc := user.SSORedirectLocation(next)
+	c.Redirect(hzconsts.StatusFound, []byte(loc))
+	c.Abort()
 }
 
 // PassportWebEmailPasswordResetGet .

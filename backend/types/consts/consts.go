@@ -133,6 +133,9 @@ const (
 const (
 	DisableUserRegistration = "DISABLE_USER_REGISTRATION"
 	AllowRegistrationEmail  = "ALLOW_REGISTRATION_EMAIL"
+	SSOSharedSecret         = "SSO_SHARED_SECRET"
+	SessionCookieDomain       = "SESSION_COOKIE_DOMAIN"
+	SSORedirectBaseURL        = "SSO_REDIRECT_BASE_URL"
 )
 
 const (

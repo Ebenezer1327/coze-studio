@@ -109,6 +109,73 @@ func (u *userImpl) Login(ctx context.Context, email, password string) (user *use
 	return userPo2Do(userModel, resURL), nil
 }
 
+func (u *userImpl) EstablishSession(ctx context.Context, email string) (user *userEntity.User, err error) {
+	email = strings.TrimSpace(email)
+	userModel, exist, err := u.UserRepo.GetUsersByEmail(ctx, email)
+	if err != nil {
+		return nil, err
+	}
+	if !exist {
+		// Auto-provision user for trusted SSO: create account + personal space on first login.
+		provisionPassword, genErr := generateProvisionPassword()
+		if genErr != nil {
+			return nil, fmt.Errorf("generate sso provision password failed: %w", genErr)
+		}
+
+		if _, err = u.Create(ctx, &CreateUserRequest{
+			Email:    email,
+			Password: provisionPassword,
+		}); err != nil {
+			return nil, fmt.Errorf("auto-provision user failed: %w", err)
+		}
+
+		userModel, exist, err = u.UserRepo.GetUsersByEmail(ctx, email)
+		if err != nil {
+			return nil, err
+		}
+		if !exist {
+			return nil, errorx.New(errno.ErrUserResourceNotFound,
+				errorx.KV("type", "user"), errorx.KV("id", email))
+		}
+	}
+
+	uniqueSessionID, err := u.IDGen.GenID(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate session id: %w", err)
+	}
+
+	sessionKey, err := generateSessionKey(uniqueSessionID)
+	if err != nil {
+		return nil, err
+	}
+
+	err = u.UserRepo.UpdateSessionKey(ctx, userModel.ID, sessionKey)
+	if err != nil {
+		return nil, err
+	}
+
+	userModel.SessionKey = sessionKey
+
+	if strings.TrimSpace(userModel.IconURI) == "" {
+		userModel.IconURI = uploadEntity.UserIconURI
+	}
+
+	resURL, err := u.IconOSS.GetObjectUrl(ctx, userModel.IconURI)
+	if err != nil {
+		return nil, err
+	}
+
+	return userPo2Do(userModel, resURL), nil
+}
+
+func generateProvisionPassword() (string, error) {
+	b := make([]byte, 24)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(b), nil
+}
+
 func (u *userImpl) Logout(ctx context.Context, userID int64) (err error) {
 	err = u.UserRepo.ClearSessionKey(ctx, userID)
 	if err != nil {

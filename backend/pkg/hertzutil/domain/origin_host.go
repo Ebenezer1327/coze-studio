@@ -18,8 +18,11 @@ package domain
 
 import (
 	"net/url"
+	"os"
 
 	"github.com/cloudwego/hertz/pkg/app"
+
+	"github.com/coze-dev/coze-studio/backend/types/consts"
 )
 
 const (
@@ -42,4 +45,14 @@ func GetOriginHost(c *app.RequestContext) string {
 	}
 
 	return string(c.Request.URI().Host())
+}
+
+// SessionCookieHost returns the cookie Domain attribute for session_key.
+// When SESSION_COOKIE_DOMAIN is set (e.g. ".example.com"), browsers send the cookie to all subdomains.
+// Otherwise the request host from Origin/Host is used (single-site default).
+func SessionCookieHost(c *app.RequestContext) string {
+	if d := os.Getenv(consts.SessionCookieDomain); d != "" {
+		return d
+	}
+	return GetOriginHost(c)
 }

@@ -920,6 +920,21 @@ func _passportweblogoutgetMw() []app.HandlerFunc {
 	return nil
 }
 
+func _ssoMw() []app.HandlerFunc {
+	// your code...
+	return nil
+}
+
+func _ssoexchangeMw() []app.HandlerFunc {
+	// your code...
+	return nil
+}
+
+func _passportwebssoexchangegetMw() []app.HandlerFunc {
+	// your code...
+	return nil
+}
+
 func _web0Mw() []app.HandlerFunc {
 	// your code...
 	return nil

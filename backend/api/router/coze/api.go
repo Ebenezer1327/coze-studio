@@ -293,6 +293,13 @@ func Register(r *server.Hertz) {
 					_logout := _web.Group("/logout", _logoutMw()...)
 					_logout.GET("/", append(_passportweblogoutgetMw(), coze.PassportWebLogoutGet)...)
 				}
+				{
+					_sso := _web.Group("/sso", _ssoMw()...)
+					{
+						_exchange := _sso.Group("/exchange", _ssoexchangeMw()...)
+						_exchange.GET("/", append(_passportwebssoexchangegetMw(), coze.PassportWebSSOExchangeGet)...)
+					}
+				}
 			}
 		}
 		{
